@@ -1,0 +1,157 @@
+
+import csv
+import os
+from datetime import datetime
+from collections import defaultdict
+
+FILE_NAME = "expenses.csv"
+
+# Add 15 sample expenses when the file is first created
+def create_file():
+    if not os.path.exists(FILE_NAME):
+        sample_expenses = [
+            ["2026-11-01", "Food", 250],
+            ["2026-11-02", "Travel", 150],
+            ["2026-11-03", "Shopping", 800],
+            ["2026-11-04", "Food", 300],
+            ["2026-11-05", "Education", 500],
+            ["2026-11-06", "Travel", 200],
+            ["2026-11-07", "Food", 180],
+            ["2026-11-08", "Shopping", 600],
+            ["2026-11-09", "Education", 400],
+            ["2026-11-10", "Travel", 250],
+            ["2026-11-11", "Food", 350],
+            ["2026-11-12", "Shopping", 450],
+            ["2026-11-13", "Education", 300],
+            ["2026-11-14", "Travel", 180],
+            ["2026-11-15", "Food", 220]
+        ]
+
+        with open(FILE_NAME, "w", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(["Date", "Category", "Amount"])
+            writer.writerows(sample_expenses)
+
+        print("CSV file created with 15 sample expenses.")
+
+
+# Read expenses from CSV
+def read_expenses():
+    with open(FILE_NAME, "r") as file:
+        return list(csv.DictReader(file))
+
+
+# Add a new expense
+def add_expense():
+    date = input("Enter date (YYYY-MM-DD): ")
+    try:
+        datetime.strptime(date, "%Y-%m-%d")
+        category = input("Enter category: ").strip().title()
+        amount = float(input("Enter amount: "))
+
+        if not category or amount <= 0:
+            print("Enter a valid category and positive amount.")
+            return
+
+        with open(FILE_NAME, "a", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow([date, category, amount])
+
+        print("Expense added successfully!")
+
+    except ValueError:
+        print("Invalid date or amount!")
+
+
+# View all expenses
+def view_expenses():
+    expenses = read_expenses()
+
+    print("\n----- ALL EXPENSES -----")
+    for expense in expenses:
+        print(expense["Date"], "|",
+              expense["Category"], "| Rs.",
+              expense["Amount"])
+
+    print("Total records:", len(expenses))
+
+
+# Calculate total spent in each category
+def category_summary():
+    expenses = read_expenses()
+    totals = defaultdict(float)
+
+    for expense in expenses:
+        totals[expense["Category"]] += float(expense["Amount"])
+
+    print("\n----- CATEGORY SUMMARY -----")
+    for category, total in totals.items():
+        print(category, ": Rs.", round(total, 2))
+
+
+# Monthly summary
+def monthly_summary():
+    month = input("Enter month (YYYY-MM): ")
+
+    try:
+        datetime.strptime(month, "%Y-%m")
+    except ValueError:
+        print("Invalid month format!")
+        return
+
+    expenses = read_expenses()
+    monthly = [
+        e for e in expenses if e["Date"].startswith(month)
+    ]
+
+    if not monthly:
+        print("No expenses found for this month.")
+        return
+
+    total = sum(float(e["Amount"]) for e in monthly)
+
+    category_totals = defaultdict(float)
+    for e in monthly:
+        category_totals[e["Category"]] += float(e["Amount"])
+
+    highest = max(category_totals, key=category_totals.get)
+
+    expense_dates = set(e["Date"] for e in monthly)
+    average = total / len(expense_dates)
+
+    print("\n----- MONTHLY SUMMARY -----")
+    print("Month:", month)
+    print("Total spent: Rs.", round(total, 2))
+    print("Highest category:", highest)
+    print("Highest category spending: Rs.",
+          round(category_totals[highest], 2))
+    print("Average spending per day: Rs.",
+          round(average, 2))
+
+
+# Main menu
+create_file()
+
+while True:
+    print("\n===== EXPENSE TRACKER =====")
+    print("1. Add Expense")
+    print("2. View All Expenses")
+    print("3. Category-wise Summary")
+    print("4. Monthly Summary")
+    print("5. Exit")
+
+    choice = input("Enter your choice: ")
+
+    if choice == "1":
+        add_expense()
+    elif choice == "2":
+        view_expenses()
+    elif choice == "3":
+        category_summary()
+    elif choice == "4":
+        monthly_summary()
+    elif choice == "5":
+        print("Thank you for using Expense Tracker!")
+        break
+    else:
+        print("Invalid choice! Try again.")
